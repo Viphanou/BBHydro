@@ -1,0 +1,68 @@
+StationID,StationName,Latitude,Longitude,Warn,Danger,Region,Unit,river,Project/Support,Station Type,Meansurement
+V0001,1.Xieng Kok,20.900577,100.636359,,,Northern,m,Mekong,DMH,Manual,WL
+V0002,2.Pak Beng,19.892596,101.129926,29,30,Northern,m,Mekong,DMH,Manual,WL
+V0003,3.Luang Prabang,19.892321,102.134047,17.5,18,Northern,m,Mekong,DMH,Manual,WL
+V0004,4.Paklay,18.221698,101.414124,15,16,Northern,m,Mekong,DMH,Manual,WL
+V0005,5.Vientiane km4,17.93082595,102.6157984,11.5,12.5,Central,m,Mekong,DMH,Manual,WL
+V0006,6.Paksane,18.37167118,103.661731,13.5,14.5,Central,m,Mekong,DMH,Manual,WL
+V0007,7.Thakhek,17.398726,104.801398,13,14,Central,m,Mekong,DMH,Manual,WL
+V0008,8.Savannakhet,16.533533,104.745456,12,13,Central,m,Mekong,DMH,Manual,WL
+V0009,9.Pakse,15.099619,105.812503,11,12,Southern,m,Mekong,DMH,Manual,WL
+V0010,10.Ban Pak Kanhoung,18.431372,102.537656,11,12,Central,m,Nam Ngum,DMH,Manual,WL
+V0011,11.Muong Mai,18.50715,103.657525,10,11,Central,m,Nam Ngiep,DMH,Manual,WL
+V0012,12.Ban Phone Si,18.29849,104.093858,13.5,14.5,Central,m,Nam Kading,DMH,Manual,WL
+V0013,13.Muang Kao,18.560781,103.724339,7,8,Central,m,Nam San,DMH,Manual,WL
+V0014,14.Mahaxai,17.413464,105.199661,14,15,Central,m,Sebangfai,DMH,Manual,WL
+V0015,15.Khong Sedone,15.577993,105.810611,12.3,13.3,Southern,m,Sedone,DMH,Manual,WL
+V0016,16.Saravanne,15.715211,106.426975,10.5,11.5,Southern,m,Sedone,DMH,Manual,WL
+V0017,17.Veun Khen,14.8192,106.80566,15,16,Southern,m,Sekong,DMH,Manual,WL
+V0018,18.Veun Khen M.Mai,,,,,Southern,m,Sekong,DMH,Manual,WL
+V0019,19.Muong Ngoy,20.570265,102.616611,,,Northern,m,Nam Ou,DMH,Manual,WL
+V0020,20.Ban Mixay,19.78576,102.18276,,,Northern,m,Nam Khan,DMH,Manual,WL
+V0021,21.Sayaboury,,,,,,m,,DMH,Manual,WL
+V0022,22.Xieng Ngeun,,,,,,m,,DMH,Manual,WL
+V0023,23.Vang Vieng,18.942846,102.443371,3.5,4.5,Northern,m,Nam Song,DMH,Manual,WL
+V0024,24.Phiengluang,,,,,,m,,DMH,Manual,WL
+V0025,25.Oudomxay,,,,,,m,,DMH,Manual,R
+V0026,26.Phongsaly,,,,,,m,,DMH,Manual,R
+V0027,27.Moung Namtha,,,,,,m,,DMH,Manual,R
+V0028,28.Ban Signo,,,,,,m,,DMH,Manual,R
+V0029,29.Xiengkhouang,,,,,,m,,DMH,Manual,R
+V0030,30.Ban Chan Noi,,,,,,m,,DMH,Manual,R
+V0031,31.Kuanpho,17.495333,105.424953,12.5,13,Central,m,Sebangfai,DMH,Manual,WL
+V0032,32.Ban Keng Don,16.185919,105.313067,14.5,15,Central,m,Sebanghieng,DMH,Manual,WL
+V0033,33.Highway Bridge,17.0771,104.984981,19,20,Central,m,Sebangfai,DMH,Manual,WL
+V0034,34.Kengkok,16.451935,105.198396,7.5,8,Central,m,Xechamphone,DMH,Manual,WL
+V0035,35.Souvanna Khill,15.397057,105.822618,10,11,Southern,m,Sedone,DMH,Manual,WL
+V0036,36.Phalan,,,,,,m,,DMH,Manual,WL
+V0037,37.Moung Phine,,,,,,m,,DMH,Manual,WL
+V0038,38.Laongam,,,,,,m,,DMH,Manual,WL
+V0039,39.Moung Nong,,,,,,m,,DMH,Manual,WL
+V0040,40.Nikum 34,,,,,,m,,DMH,Manual,R
+V0041,41.Moung Tchepone,,,,,,m,,DMH,Manual,WL
+V0042,42.Sekong,15.34033,106.7176,17.5,18.5,Southern,m,Sekong,DMH,Manual,WL
+V0043,43.Ban Donghene,16.71019444,105.2822778,9.5,10.5,Central,m,Xechamphone,DMH,Manual,WL
+V0044,44.Ban Nape,18.298367,105.071842,,,Central,m,Nam Phao,DMH,Manual,WL
+V0045,45.Se Ban Fai,,,,,,m,,DMH,Manual,WL
+V0046,Huaysai,20.269492,100.413832,15,16,Northern,m,Mekong,DMH,Manual,WL
+V0047,Nam NgumThalat,18.523875,102.514919,12.6,13.6,Northern,m,Nam Ngum,DMH,Manual,WL
+V0048,Nam Ngum Veunkham,18.176939,102.614831,12,13,Central,m,Nam Ngum,DMH,Manual,WL
+V0049,Nam Ngum Nabong,18.180406,102.878283,15,16,Central,m,Nam Ngum,DMH,Manual,WL
+V0050,Xedone M.Vapi,,,,,,m,Xedone,DMH,Manual,WL
+V0051,Sebanghieng Sepon,16.688536,106.215394,16,18,Central,m,Sebanghieng,DMH,Manual,WL
+V0052,Sebanghieng Lahanam,16.26893,105.269196,14.5,15,Central,m,Sebanghieng,DMH,Manual,WL
+V0053,Sebanghieng kengdon,16.18703,105.31282,14.5,15,Central,m,Sebanghieng,DMH,Manual,WL
+V0054,Sekong Mitsamphan,,,,,,m,,DMH,Manual,WL
+V0055,Sepian B.Mai,,,,,,m,Sepian,DMH,Manual,WL
+V0056,Namtha LuangNamTha,21.014517,101.408544,6,7,Northern,m,Namtha LuangNam,DMH,Manual,WL
+V0057,NamHoung Xaiyabouly,19.268056,101.722222,5,6,Northern,m,Nam Houng,DMH,Manual,WL
+V0058,DMH Mekong,17.968692,102.570581,,,Central,m,Mekong,DMH,Manual,WL
+V0059,Sebangfai Tonhene,17.050499,104.894204,13.5,14.5,Central,m,Sebangfai,DMH,Manual,WL
+V0060,NamXam_Xamnue,,,,,Northern,m,NamXam,DMH,Manual,WL
+V0061,Mekong_Xanghai,,,,,,m,Mekong,DMH,Manual,WL
+V0062,Namlik_M.Feung,,,,,Central,m,Namlik,DMH,Manual,WL
+V0063,Mekong_Xiengkok,,,,,Northern,m,Mekong,DMH,Manual,WL
+V0064,HouyNamsai_Sekong,,,,,Southern,m,HouyNamsai,DMH,Manual,WL
+V0065,kengnoy_Sekon,,,,,Southern,m,Sekon,DMH,Manual,WL
+V0066,,,,,,,m,,,,
+V0067,,,,,,,m,,,,

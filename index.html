@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌊 BBHydro (Pro v2.0)</title>
+    
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self' https:; 
+        script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; 
+        style-src 'self' 'unsafe-inline'; 
+        img-src 'self' data: https://*.openstreetmap.org https://tile.openstreetmap.org; 
+        font-src 'self' data:;
+        connect-src 'self' https://generativelanguage.googleapis.com;
+    ">
+
+    <script src="js/libs/tailwind.js"></script>
+    <script src="js/libs/plotly.min.js"></script>
+    <script src="js/libs/papaparse.min.js"></script>
+    <script src="js/libs/marked.min.js"></script>
+    
+    <link rel="stylesheet" href="css/leaflet.css"/>
+    <script src="js/libs/leaflet.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden bg-gray-50">
+
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex flex-col items-center justify-center z-50 hidden">
+        <div class="loader mb-4"></div>
+        <p id="loading-text" class="text-white text-lg font-medium">Initializing...</p>
+    </div>
+
+    <div id="wmo-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-md">
+            <h3 class="text-lg font-bold text-gray-800 mb-2">WMO Low Flow</h3>
+            <p class="text-sm text-gray-600 mb-4">Thresholds are calculated dynamically based on FDC:</p>
+            <ul class="list-disc pl-5 text-sm text-gray-600 space-y-2 mb-4">
+                <li><strong class="text-yellow-600">Q90 (Warning):</strong> Exceeded 90% of time (Low).</li>
+                <li><strong class="text-orange-700">Q95 (Danger):</strong> Exceeded 95% of time (Severe).</li>
+            </ul>
+            <button onclick="document.getElementById('wmo-modal').classList.add('hidden')" class="btn w-full bg-gray-200 text-gray-700">Close</button>
+        </div>
+    </div>
+
+    <aside class="sidebar w-full md:w-80 lg:w-96 p-4 shadow-xl flex flex-col bg-white z-20">
+        <div class="flex-grow overflow-y-auto space-y-6 custom-scrollbar">
+            <div class="flex items-center space-x-2"><span class="text-2xl">🌊</span><h1 class="text-xl font-bold text-gray-800">BBHydro <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">Pro</span></h1></div>
+            <div class="ml-9 mt-1 text-[10px] text-gray-400 font-medium leading-tight"><p>Created by: Viphanou Phethany</p><p>© 2025</p></div>
+            <div class="card p-4 border border-gray-100 mt-4">
+                <h2 class="text-sm uppercase tracking-wide font-bold text-gray-500 mb-3 border-b pb-1">Database Tools</h2>
+                <div class="mb-4"><label class="input-label">1. Metadata</label><input type="file" id="metadata-uploader" accept=".csv" class="input-file mt-1 bg-yellow-50 text-yellow-700"></div>
+                <div class="mb-4"><label class="input-label">2. Bulk Import</label><input type="file" id="file-uploader" accept=".csv" multiple class="input-file mt-1 bg-blue-50 text-blue-700"><button id="update-db-btn" class="btn mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white text-xs">Import Bulk Data</button></div>
+                <div class="border-t pt-4 mb-4"><label class="input-label text-teal-700">3. Single Update</label><select id="update-individual-select" class="input-select mb-2 text-xs"><option value="">Select Station...</option></select><input type="file" id="individual-uploader" accept=".csv" class="input-file bg-teal-50 text-teal-700"><button id="update-individual-btn" class="btn mt-2 w-full bg-teal-600 hover:bg-teal-700 text-white text-xs">Merge</button></div>
+                <div class="flex gap-2 mt-3 border-t pt-3"><button id="clear-db-btn" class="btn flex-1 bg-red-100 text-red-700 hover:bg-red-200 text-xs">Reset DB</button><button id="export-db-btn" class="btn flex-1 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 text-xs">Export All</button></div>
+            </div>
+            <div id="filters-card" class="card p-4 border border-gray-100 hidden">
+                 <h2 class="text-sm uppercase tracking-wide font-bold text-gray-500 mb-3">Filters</h2>
+                 <div class="space-y-3">
+                     <div><label class="input-label mb-1">Region</label><select id="region-filter" class="input-select"><option>All Regions</option></select></div>
+                     <div><label class="input-label mb-1">River</label><select id="river-filter" class="input-select"><option>All Rivers</option></select></div>
+                     <div><label class="input-label mb-1">Stations</label><select id="station-filter" multiple class="input-select h-32 text-sm"></select></div>
+                 </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <div id="welcome-message" class="absolute inset-0 flex items-center justify-center bg-gray-50 z-10">
+            <div class="text-center max-w-md p-6"><div class="text-6xl mb-4">📍</div><h2 class="text-2xl font-bold text-gray-800">Welcome to BBHydro</h2><p class="mt-2 text-gray-600">Upload data to begin.</p></div>
+        </div>
+        
+        <div id="dashboard-content" class="flex-1 flex flex-col overflow-hidden hidden">
+            <div class="bg-white border-b border-gray-200 px-6 py-3 flex justify-between items-center shadow-sm z-20">
+                <nav class="flex space-x-1 bg-gray-100 p-1 rounded-lg">
+                    <button class="tab-button active px-4 py-1.5 rounded-md text-sm font-medium transition-all" data-tab="overview">Overview</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all" data-tab="by-river">River</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all" data-tab="individual">Detail</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all text-amber-700 bg-amber-50" data-tab="dry-season">Dry Season</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all text-purple-700 bg-purple-50" data-tab="report">Reports</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all text-blue-600 bg-blue-50" data-tab="editor">Editor</button>
+                    <button class="tab-button px-4 py-1.5 rounded-md text-sm font-medium transition-all text-gray-500 hover:text-gray-800" data-tab="help">Help</button>
+                </nav>
+                <div class="flex items-center space-x-3"><select id="interval-select" class="input-select text-sm w-32"><option value="H">Hourly</option><option value="D" selected>Daily</option></select></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 h-full">
+                <div id="content-overview" class="tab-pane h-full flex flex-col">
+                    <div id="overview-top-pane" class="flex flex-row border border-gray-200 rounded-lg overflow-hidden shadow-sm bg-white" style="height: 60%; min-height: 200px;">
+                        <div id="map-pane" class="relative" style="width: 35%; min-width: 200px;"><div id="map" class="h-full w-full"></div></div>
+                        <div id="vert-resizer" class="resizer-gutter"><div class="resizer-handle-icon"></div></div>
+                        <div id="chart-pane" class="flex-1 relative min-width: 200px;"><div id="overview-chart" class="h-full w-full"></div></div>
+                    </div>
+                    <div id="horiz-resizer" class="resizer-gutter-horizontal"><div class="resizer-handle-icon-horizontal"></div></div>
+                    <div id="overview-bottom-pane" class="flex-1 border border-gray-200 rounded-lg overflow-hidden shadow-sm bg-white min-height: 150px;">
+                        <div class="h-full flex flex-col">
+                            <div class="bg-gray-50 px-4 py-2 border-b font-bold text-gray-700 text-sm">Recent Data</div>
+                            <div class="flex-1 overflow-auto custom-scrollbar"><table class="min-w-full divide-y divide-gray-200 text-sm"><thead class="bg-white sticky top-0 z-10" id="data-table-head"></thead><tbody class="bg-white divide-y divide-gray-200" id="data-table-body"></tbody></table></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="content-by-river" class="tab-pane hidden space-y-4"><div id="river-charts-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-10"></div></div>
+
+                <div id="content-individual" class="tab-pane hidden h-full flex flex-col space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="card p-3 border-l-4 border-blue-500"><div class="text-xs text-gray-500 uppercase">Latest Level</div><div id="stat-current-level" class="text-2xl font-bold text-gray-800">--</div><div id="stat-date" class="text-[10px] text-gray-400">--</div></div>
+                        <div class="card p-3 border-l-4 border-indigo-500"><div class="text-xs text-gray-500 uppercase">24h Change</div><div id="stat-change" class="text-2xl font-bold text-gray-800">--</div><div class="text-[10px] text-gray-400">Since yesterday</div></div>
+                        <div class="card p-3 border-l-4 border-orange-400"><div class="text-xs text-gray-500 uppercase">Gap to Warning</div><div id="stat-warn-gap" class="text-xl font-bold text-gray-800">--</div><div id="stat-warn-level" class="text-[10px] text-gray-400">Level: --</div></div>
+                        <div class="card p-3 border-l-4 border-red-500"><div class="text-xs text-gray-500 uppercase">Gap to Danger</div><div id="stat-danger-gap" class="text-xl font-bold text-gray-800">--</div><div id="stat-danger-level" class="text-[10px] text-gray-400">Level: --</div></div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row gap-4 h-full">
+                        <div class="lg:w-80 flex-shrink-0 space-y-4 overflow-y-auto pr-2">
+                            <div class="card p-4 border border-gray-200"><label class="input-label">Select Station</label><select id="individual-station-select" class="input-select mt-1"></select></div>
+                            <div class="card p-4 border border-gray-200"><h3 class="input-label mb-2 border-b pb-1">Comparison</h3><div class="space-y-3"><div><label class="text-xs text-gray-500">Chart Mode</label><select id="chart-mode-select" class="input-select mt-1"><option value="continuous">Timeline</option><option value="seasonal">Seasonal</option></select></div><div id="year-selector-container" class="hidden"><label class="text-xs text-gray-500 mb-1 block">Years (Hold Ctrl)</label><select id="comparison-years" multiple class="input-select h-32 text-xs"></select></div></div></div>
+                            <div class="card p-4 border border-gray-200"><label class="input-label mb-2">Options</label><div class="checkbox-group flex items-center justify-between text-sm mb-2"><label class="font-bold text-blue-700">Show Current Year</label><input type="checkbox" id="toggle-current-year" checked></div><div class="checkbox-group flex items-center justify-between text-sm mb-2"><label>Show Warning</label><input type="checkbox" id="toggle-warn" checked></div><div class="checkbox-group flex items-center justify-between text-sm"><label>Show Danger</label><input type="checkbox" id="toggle-danger" checked></div><hr class="my-2 border-gray-100"><label class="input-label mb-2 text-gray-500">Historical</label><div class="checkbox-group flex items-center justify-between text-sm mb-2"><label>Show Avg</label><input type="checkbox" id="toggle-stats-avg"></div><div class="checkbox-group flex items-center justify-between text-sm"><label>Show Min/Max</label><input type="checkbox" id="toggle-stats-minmax"></div></div>
+                            <button id="export-individual-btn" class="btn w-full bg-purple-100 text-purple-700 hover:bg-purple-200 text-xs font-bold">📥 Export CSV</button>
+                        </div>
+                        <div class="flex-1 card p-4 border border-gray-200 shadow-sm min-h-[500px] relative"><div id="individual-chart" class="h-full w-full"></div></div>
+                    </div>
+                </div>
+
+                <div id="content-dry-season" class="tab-pane hidden h-full flex flex-col space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="card p-3 border-l-4 border-blue-500"><div class="text-xs text-gray-500 uppercase">Latest Level</div><div id="dry-stat-current" class="text-2xl font-bold text-gray-800">--</div><div id="dry-stat-date" class="text-[10px] text-gray-400">--</div></div>
+                        <div class="card p-3 border-l-4 border-indigo-500"><div class="text-xs text-gray-500 uppercase">30d Trend</div><div id="dry-stat-trend" class="text-2xl font-bold text-gray-800">--</div><div class="text-[10px] text-gray-400">Direction</div></div>
+                        <div class="card p-3 border-l-4 border-yellow-500"><div class="text-xs text-gray-500 uppercase flex justify-between"><span>Gap to Low (Q90)</span><button onclick="document.getElementById('wmo-modal').classList.remove('hidden')" class="text-blue-500 hover:text-blue-700 font-bold px-1 bg-blue-50 rounded-full">i</button></div><div id="dry-stat-warn-gap" class="text-xl font-bold text-gray-800">--</div><div id="dry-stat-warn-level" class="text-[10px] text-gray-400">Threshold: --</div></div>
+                        <div class="card p-3 border-l-4 border-amber-700"><div class="text-xs text-gray-500 uppercase">Gap to Drought (Q95)</div><div id="dry-stat-danger-gap" class="text-xl font-bold text-gray-800">--</div><div id="dry-stat-danger-level" class="text-[10px] text-gray-400">Threshold: --</div></div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row gap-4 h-full">
+                        <div class="lg:w-80 flex-shrink-0 space-y-4 overflow-y-auto pr-2">
+                            <div class="card p-4 border border-gray-200"><label class="input-label">Station</label><select id="dry-station-select" class="input-select mt-1"></select></div>
+                            <div class="card p-4 border border-gray-200"><h3 class="input-label mb-2 border-b pb-1">Dry Season Options</h3><div class="checkbox-group flex items-center justify-between text-sm mb-2"><label>Show Low Warning (Q90)</label><input type="checkbox" id="dry-toggle-warn" checked></div><div class="checkbox-group flex items-center justify-between text-sm"><label>Show Drought (Q95)</label><input type="checkbox" id="dry-toggle-danger" checked></div><p class="text-[10px] text-gray-400 mt-3 italic">*Thresholds calculated dynamically.</p></div>
+                            <div class="card p-4 border border-gray-200"><h3 class="input-label mb-2 border-b pb-1">Comparison</h3><select id="dry-years-select" multiple class="input-select h-32 text-xs"></select><p class="text-[10px] text-gray-400 mt-1">Select dry years (e.g., 2010, 2019)</p></div>
+                        </div>
+                        <div class="flex-1 card p-4 border border-gray-200 shadow-sm min-h-[500px] relative"><div id="dry-chart" class="h-full w-full"></div></div>
+                    </div>
+                </div>
+
+                <div id="content-report" class="tab-pane hidden h-full flex flex-col space-y-4">
+                    <div class="card p-4 border border-gray-200 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div><label class="input-label">Target River</label><select id="report-river-select" class="input-select"><option value="All">All Rivers</option></select></div>
+                        <div class="md:col-span-2 flex gap-2">
+                             <div class="flex-1"><label class="input-label">Year</label><select id="report-year" class="input-select w-full"></select></div>
+                             <div class="flex-1">
+                                 <label class="input-label" id="report-sub-label">Month</label>
+                                 <select id="report-month" class="input-select w-full"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select>
+                                 <select id="report-week" class="input-select w-full hidden"></select>
+                             </div>
+                             <div class="flex-1"><label class="input-label">Type</label><select id="report-type" class="input-select w-full"><option value="Weekly">Weekly</option><option value="Monthly" selected>Monthly</option><option value="Yearly">Yearly</option></select></div>
+                             <div class="flex-1"><label class="input-label">Group</label><select id="report-group" class="input-select w-full"><option value="River">River</option><option value="Station">Station</option></select></div>
+                        </div>
+                        <div class="flex flex-col space-y-2"><button id="generate-report-btn" class="btn bg-blue-600 hover:bg-blue-700 text-white text-xs w-full">📄 Generate</button><button id="print-report-btn" class="btn bg-gray-600 hover:bg-gray-700 text-white text-xs w-full hidden">🖨️ Print PDF</button></div>
+                    </div>
+                    <div class="card p-4 border border-purple-200 bg-purple-50"><h3 class="text-xs font-bold text-purple-700 mb-2 uppercase">✨ Smart AI Analysis</h3><div class="flex gap-4 items-center"><input type="password" id="gemini-api-key" placeholder="Gemini API Key" class="input-select flex-1 text-xs bg-white"><select id="ai-language" class="input-select w-32 text-xs bg-white"><option value="English">English</option><option value="Lao">Lao (ລາວ)</option></select><button id="generate-ai-btn" class="btn bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-50" disabled>🤖 Analyze</button></div></div>
+                    <div class="flex-1 overflow-y-auto bg-gray-100 p-8"><div id="report-preview" class="report-container"><div class="text-center text-gray-400 mt-20">Select options and click "Generate"</div></div></div>
+                </div>
+
+                <div id="content-editor" class="tab-pane hidden space-y-4"><div class="grid grid-cols-1 md:grid-cols-4 gap-4"><div class="card p-4 space-y-4 md:col-span-1 border border-gray-200"><h3 class="input-label border-b pb-2">Editor Controls</h3><div><label class="text-xs text-gray-500">Station</label><select id="editor-station-select" class="input-select mt-1"></select></div><div><label class="text-xs text-gray-500">Year</label><select id="editor-year-filter" class="input-select mt-1"></select></div><div class="flex gap-2"><button id="editor-undo-btn" class="btn flex-1 bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs disabled:opacity-50" disabled>↩ Undo</button><button id="editor-redo-btn" class="btn flex-1 bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs disabled:opacity-50" disabled>Redo ↪</button></div><button id="editor-save-btn" class="btn w-full bg-green-600 text-white hover:bg-green-700 disabled:bg-gray-300" disabled>💾 Save Changes</button><div id="editor-status" class="text-xs text-center text-gray-400">No unsaved changes</div><div class="border-t pt-3 mt-2"><button id="editor-export-single-btn" class="btn w-full bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs mb-2">⬇️ Export This Station</button><button id="editor-export-full-btn" class="btn w-full bg-indigo-600 text-white hover:bg-indigo-700 text-xs shadow-sm">🌍 Export Full Database (Merged)</button></div></div><div class="card p-4 space-y-3 md:col-span-3 border border-gray-200 flex flex-col"><div class="flex justify-between items-center border-b pb-2"><h3 class="input-label">Interactive Tools</h3><div class="flex space-x-2"><button id="editor-find-btn" class="btn text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 rounded">🔍 Scan Anomaly</button><button id="editor-fill-btn" class="btn text-xs bg-teal-100 text-teal-700 hover:bg-teal-200 rounded">💧 Fill Gaps</button></div></div><div id="editor-chart" class="h-48 w-full flex-1"></div><div class="flex justify-center space-x-4 text-[10px] text-gray-500 pt-2"><div class="flex items-center"><span class="w-2 h-2 rounded-full bg-blue-500 mr-1"></span> Original</div><div class="flex items-center"><span class="w-2 h-2 rounded-full bg-orange-500 mr-1"></span> Edited</div><div class="flex items-center"><span class="w-2 h-2 rounded-full bg-red-500 mr-1"></span> Gap</div><div class="flex items-center"><span class="w-2 h-2 rounded-full bg-red-100 border border-red-300 mr-1"></span> Anomaly</div></div></div></div><div class="card p-0 overflow-hidden border border-gray-200 shadow-sm relative"><div class="absolute top-0 left-0 w-full bg-gray-50 border-b px-4 py-2 text-xs text-gray-500 z-20"><span class="font-bold">Tip:</span> Click chart to jump to table row.</div><div class="max-h-[500px] overflow-y-auto custom-scrollbar mt-8"><table class="min-w-full divide-y divide-gray-200 text-sm"><thead class="bg-gray-50 sticky top-0 z-10 shadow-sm"><tr><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Value (m)</th><th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th></tr></thead><tbody id="editor-table-body" class="bg-white divide-y divide-gray-200"></tbody></table></div></div></div>
+            
+            <div id="content-help" class="tab-pane hidden h-full flex overflow-hidden bg-gray-50">
+                <div class="w-64 bg-white border-r border-gray-200 p-6 overflow-y-auto hidden lg:block shadow-sm z-10">
+                    <h3 class="font-bold text-gray-500 uppercase text-xs mb-4 tracking-wider">Manual Contents</h3>
+                    <ul id="help-toc" class="space-y-1 text-sm">
+                        </ul>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-8 scroll-smooth">
+                    <div class="max-w-4xl mx-auto">
+                         <div class="mb-8 relative">
+                             <input type="text" id="help-search" placeholder="🔍 Search the manual..." class="w-full p-4 pl-12 rounded-xl border border-gray-200 shadow-sm focus:ring-2 focus:ring-blue-500 focus:outline-none text-gray-600">
+                             <div class="absolute left-4 top-4 text-gray-400">
+                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                             </div>
+                         </div>
+
+                         <div id="help-content" class="bg-white p-10 rounded-2xl shadow-sm space-y-12 prose prose-blue max-w-none">
+                            
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">1. Introduction & Getting Started</h2>
+                                <p>Welcome to BBHydro Pro v2.0. This is an advanced hydrological analysis system that runs entirely in your browser (offline-first), ensuring data security and speed. It is designed for river monitoring, flood forecasting, and drought assessment.</p>
+                                <div class="bg-blue-50 p-4 rounded-lg mt-4 border-l-4 border-blue-500">
+                                    <h4 class="font-bold text-blue-700 m-0">Quick Start Workflow</h4>
+                                    <ol class="list-decimal pl-5 mt-2 text-sm text-blue-800">
+                                        <li><strong>Upload Metadata:</strong> Load your Station List (CSV) first to define locations.</li>
+                                        <li><strong>Upload Data:</strong> Bulk upload your time-series CSV files.</li>
+                                        <li><strong>Analyze:</strong> Use the tabs to visualize and edit data.</li>
+                                    </ol>
+                                </div>
+                            </section>
+
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">2. Overview Dashboard</h2>
+                                <p>The landing page provides situational awareness of the entire basin.</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><strong>Map:</strong> Pins change color based on real-time status (Red = Danger, Orange = Warn, Blue = Normal).</li>
+                                    <li><strong>Resizing:</strong> Drag the gray bars to resize the Map, Chart, or Table to fit your screen.</li>
+                                    <li><strong>Filtering:</strong> Use the dropdowns on the left to isolate specific Rivers or Regions.</li>
+                                </ul>
+                            </section>
+
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">3. Detail Analysis (Flood)</h2>
+                                <p>Designed for deep-dives into single stations, specifically for Flood Season (Jun-Oct).</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><strong>Seasonal Overlap:</strong> Compare the current year (Blue) against past major flood years (e.g., 2018) on a single axis.</li>
+                                    <li><strong>Historical Normals:</strong> Toggle "Show Long Term Avg" to see the 30-year baseline.</li>
+                                </ul>
+                            </section>
+
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">4. Dry Season Analysis (Drought)</h2>
+                                <p>Specialized for Low Flow monitoring (Nov-May). Instead of fixed flood levels, it uses statistical percentiles.</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><strong>Q90 (Warning):</strong> Water level is lower than 90% of historical records (Bottom 10%).</li>
+                                    <li><strong>Q95 (Severe):</strong> Water level is lower than 95% of historical records (Bottom 5%).</li>
+                                </ul>
+                            </section>
+
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">5. Reporting & AI</h2>
+                                <p>Generate professional PDF reports with one click.</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><strong>Auto-Report:</strong> Select Weekly/Monthly/Yearly. The system automatically calculates Min/Max/Avg and checks status.</li>
+                                    <li><strong>Smart AI Analysis:</strong> Enter your Google Gemini API Key to get a written hydrological summary in English or Lao.</li>
+                                </ul>
+                            </section>
+
+                            <section>
+                                <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">6. Data Editor & Quality Control</h2>
+                                <p>Clean your data before analysis. Changes are saved to the browser database.</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><strong>Scan Anomaly:</strong> Automatically finds unrealistic spikes (>0.5m jump).</li>
+                                    <li><strong>Fill Gaps:</strong> Uses linear interpolation to fix missing hours.</li>
+                                    <li><strong>Export:</strong> Use "Export Full Database" to download a clean master file.</li>
+                                </ul>
+                            </section>
+
+                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <div id="debug-console" class="fixed bottom-0 left-0 w-full h-48 bg-gray-900 text-green-400 font-mono text-xs p-4 overflow-y-auto z-50 border-t-4 border-gray-700 opacity-95 hidden">
+        <div class="flex justify-between border-b border-gray-700 pb-2 mb-2">
+            <span class="font-bold">💻 SYSTEM LOG</span>
+            <button onclick="document.getElementById('debug-console').classList.add('hidden')" class="text-red-400 hover:text-red-300">✕ Close</button>
+        </div>
+        <div id="log-content" class="space-y-1"></div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
